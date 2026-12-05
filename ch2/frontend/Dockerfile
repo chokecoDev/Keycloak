@@ -1,7 +1,8 @@
-FROM node
-COPY package.json .
-RUN npm install
-COPY app.js .
-COPY index.html .
+FROM node:22-alpine
+WORKDIR /app
+COPY package.json ./
+RUN npm install --omit=dev
+COPY src ./src
+COPY public ./public
 EXPOSE 8000
-CMD [ "npm", "start" ]
+CMD ["npm", "start"]

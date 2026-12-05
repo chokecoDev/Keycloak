@@ -1,13 +1,14 @@
 {
   "name": "keycloak-example-service",
   "version": "0.0.1",
+  "type": "module",
   "scripts": {
-    "start": "node app.js"
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js"
   },
   "dependencies": {
-    "keycloak-connect": "22.0.0",
-    "express": "^4.17.1",
-    "express-session": "^1.17.1",
-    "cors": "^2.8.5"
+    "cors": "^2.8.5",
+    "express": "^5.3.0",
+    "jose": "^6.0.0"
   }
 }

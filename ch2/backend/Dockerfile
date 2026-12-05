@@ -1,7 +1,7 @@
-FROM node
-COPY package.json .
-RUN npm install
-COPY app.js .
-COPY keycloak.json .
+FROM node:22-alpine
+WORKDIR /app
+COPY package.json ./
+RUN npm install --omit=dev
+COPY src ./src
 EXPOSE 3000
-CMD [ "npm", "start" ]
+CMD ["npm", "start"]

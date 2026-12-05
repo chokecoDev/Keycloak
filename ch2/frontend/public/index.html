@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keycloak Example Application</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+    <main class="container">
+        <section id="anonymous" class="card login-card hidden">
+            <span class="brand-badge">Keycloak OIDC</span>
+            <h1>Corporate Portal</h1>
+            <p>Sign in with your Keycloak account to inspect your tokens and invoke the protected backend service.</p>
+            <button id="btn-login" class="btn btn-primary btn-lg" type="button">Sign in with Keycloak</button>
+        </section>
+
+        <section id="user" class="card hidden">
+            <header class="topbar">
+                <div class="topbar-title">
+                    <h1>Corporate Portal</h1>
+                    <span class="status-pill">
+                        <span class="status-dot"></span>
+                        Authenticated
+                    </span>
+                </div>
+                <button id="btn-logout" class="btn btn-danger" type="button">Logout</button>
+            </header>
+
+            <div class="profile">
+                <img id="picture" class="avatar hidden" width="52" height="52" alt="User avatar" />
+                <div id="avatar-fallback" class="avatar-fallback" aria-hidden="true">U</div>
+                <div class="profile-info">
+                    <h2 id="name"></h2>
+                    <p id="username" class="profile-subtitle"></p>
+                </div>
+            </div>
+
+            <div class="actions">
+                <button id="btn-id-token" class="btn" type="button">Show ID Token</button>
+                <button id="btn-access-token" class="btn" type="button">Show Access Token</button>
+                <button id="btn-refresh" class="btn" type="button">Refresh Token</button>
+                <button id="btn-invoke" class="btn btn-primary" type="button">Invoke Service</button>
+            </div>
+
+            <div class="output-panel">
+                <div class="output-header">
+                    <span id="output-title">Output</span>
+                </div>
+                <pre id="output" class="output-content">Select an action above to inspect tokens or call the backend service.</pre>
+            </div>
+        </section>
+    </main>
+
+    <script type="module" src="/js/main.js"></script>
+</body>
+</html>
