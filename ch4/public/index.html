@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenID Connect Playground</title>
+    <link rel="stylesheet" href="styles.css">
+    <script defer src="client.js"></script>
+</head>
+<body>
+    <header class="app-header">
+        <div class="header-inner">
+            <div class="brand">
+                <div class="brand-icon" aria-hidden="true">OIDC</div>
+                <div>
+                    <h1>OpenID Connect Playground</h1>
+                    <p class="subtitle">Interactive Authorization Code &amp; PKCE Flow Inspector</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div class="session-badges" id="session-badges" aria-live="polite"></div>
+                <button type="button" class="btn btn-ghost btn-danger" id="btn-reset">Reset Session</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <nav class="stepper" aria-label="OIDC Flow Steps">
+            <button type="button" class="step-tab" data-step="discovery">
+                <span class="step-num">1</span>
+                <span class="step-label">Discovery</span>
+            </button>
+            <button type="button" class="step-tab" data-step="authentication">
+                <span class="step-num">2</span>
+                <span class="step-label">Authentication</span>
+            </button>
+            <button type="button" class="step-tab" data-step="token">
+                <span class="step-num">3</span>
+                <span class="step-label">Token</span>
+            </button>
+            <button type="button" class="step-tab" data-step="refresh">
+                <span class="step-num">4</span>
+                <span class="step-label">Refresh</span>
+            </button>
+            <button type="button" class="step-tab" data-step="userinfo">
+                <span class="step-num">5</span>
+                <span class="step-label">UserInfo</span>
+            </button>
+        </nav>
+
+        <div id="global-alert" class="alert hidden" role="alert"></div>
+
+        <!-- Step 1: Discovery -->
+        <section id="step-discovery" class="step-panel hidden" aria-labelledby="heading-discovery">
+            <div class="card">
+                <div class="card-header">
+                    <h2 id="heading-discovery">1. OpenID Provider Discovery</h2>
+                    <p class="card-desc">Fetch the <code>.well-known/openid-configuration</code> metadata document from your Keycloak realm or OIDC issuer.</p>
+                </div>
+                <div class="form-group">
+                    <label for="input-issuer">Issuer URL</label>
+                    <div class="input-row">
+                        <input id="input-issuer" type="url" placeholder="http://localhost:8080/realms/myrealm" autocomplete="url">
+                        <button type="button" class="btn btn-primary" id="btn-load-discovery">Load Configuration</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="output-header">
+                    <h3>OpenID Provider Configuration</h3>
+                    <button type="button" class="btn btn-sm btn-ghost copy-btn" data-copy="output-discovery">Copy</button>
+                </div>
+                <pre id="output-discovery" class="code-block">No configuration loaded yet.</pre>
+            </div>
+        </section>
+
+        <!-- Step 2: Authentication -->
+        <section id="step-authentication" class="step-panel hidden" aria-labelledby="heading-auth">
+            <div class="card">
+                <div class="card-header">
+                    <h2 id="heading-auth">2. Authorization Request</h2>
+                    <p class="card-desc">Build the authorization URL, redirect to the Identity Provider, and capture the returned authorization code.</p>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="input-clientid">client_id</label>
+                        <input id="input-clientid" type="text" value="oidc-playground">
+                    </div>
+                    <div class="form-group">
+                        <label for="input-scope">scope</label>
+                        <input id="input-scope" type="text" value="openid">
+                    </div>
+                    <div class="form-group">
+                        <label for="input-prompt">prompt <span class="optional">(optional)</span></label>
+                        <input id="input-prompt" type="text" placeholder="login, consent, none">
+                    </div>
+                    <div class="form-group">
+                        <label for="input-maxage">max_age <span class="optional">(optional)</span></label>
+                        <input id="input-maxage" type="number" min="0" placeholder="e.g. 300">
+                    </div>
+                    <div class="form-group">
+                        <label for="input-loginhint">login_hint <span class="optional">(optional)</span></label>
+                        <input id="input-loginhint" type="text" placeholder="user@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label for="input-state">state <span class="optional">(CSRF protection)</span></label>
+                        <input id="input-state" type="text" placeholder="Auto-generated if empty">
+                    </div>
+                    <div class="form-group">
+                        <label for="input-nonce">nonce <span class="optional">(optional)</span></label>
+                        <input id="input-nonce" type="text" placeholder="Auto-generated if empty">
+                    </div>
+                    <div class="form-group checkbox-group">
+                        <label class="checkbox-label" for="input-pkce">
+                            <input id="input-pkce" type="checkbox" checked>
+                            <span>Use PKCE (<code>S256</code>)</span>
+                        </label>
+                        <span class="help-text">Recommended for public clients and modern OAuth 2.1 / OIDC flows.</span>
+                    </div>
+                </div>
+
+                <div class="btn-row">
+                    <button type="button" class="btn btn-primary" id="btn-generate-auth">Generate Authentication Request</button>
+                    <button type="button" class="btn btn-accent hidden" id="authenticationRequestLink">Send Authentication Request &rarr;</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="output-header">
+                    <h3>Authentication Request URL</h3>
+                    <button type="button" class="btn btn-sm btn-ghost copy-btn" data-copy="output-authenticationRequest">Copy</button>
+                </div>
+                <pre id="output-authenticationRequest" class="code-block">Click "Generate Authentication Request" above.</pre>
+            </div>
+
+            <div class="card">
+                <div class="output-header">
+                    <h3>Authentication Response (Callback)</h3>
+                    <button type="button" class="btn btn-sm btn-primary hidden" id="btn-goto-token">Proceed to Step 3: Token &rarr;</button>
+                </div>
+                <pre id="output-authenticationResponse" class="code-block">Waiting for callback parameters...</pre>
+            </div>
+        </section>
+
+        <!-- Step 3: Token -->
+        <section id="step-token" class="step-panel hidden" aria-labelledby="heading-token">
+            <div class="card">
+                <div class="card-header">
+                    <h2 id="heading-token">3. Token Exchange</h2>
+                    <p class="card-desc">Exchange the authorization code (and PKCE <code>code_verifier</code> if enabled) at the token endpoint.</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="input-code">Authorization Code</label>
+                    <div class="input-row">
+                        <input id="input-code" type="text" placeholder="Paste or receive code from Step 2">
+                        <button type="button" class="btn btn-primary" id="btn-load-tokens">Send Token Request</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="two-col">
+                <div class="card">
+                    <div class="output-header">
+                        <h3>Token Request</h3>
+                        <button type="button" class="btn btn-sm btn-ghost copy-btn" data-copy="output-tokenRequest">Copy</button>
+                    </div>
+                    <pre id="output-tokenRequest" class="code-block">No request sent yet.</pre>
+                </div>
+
+                <div class="card">
+                    <div class="output-header">
+                        <h3>Token Response</h3>
+                        <button type="button" class="btn btn-sm btn-ghost copy-btn" data-copy="output-response">Copy</button>
+                    </div>
+                    <pre id="output-response" class="code-block">No response yet.</pre>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="output-header">
+                    <h3>Decoded ID Token</h3>
+                    <span id="idtoken-meta" class="meta-pill hidden"></span>
+                </div>
+                <div class="jwt-grid">
+                    <div>
+                        <div class="output-header">
+                            <h4>Header</h4>
+                            <button type="button" class="btn btn-sm btn-ghost copy-btn" data-copy="output-idtokenHeader">Copy</button>
+                        </div>
+                        <pre id="output-idtokenHeader" class="code-block">-</pre>
+                    </div>
+                    <div>
+                        <div class="output-header">
+                            <h4>Payload</h4>
+                            <button type="button" class="btn btn-sm btn-ghost copy-btn" data-copy="output-idtoken">Copy</button>
+                        </div>
+                        <pre id="output-idtoken" class="code-block">-</pre>
+                    </div>
+                    <div>
+                        <div class="output-header">
+                            <h4>Signature</h4>
+                            <button type="button" class="btn btn-sm btn-ghost copy-btn" data-copy="output-idtokenSignature">Copy</button>
+                        </div>
+                        <pre id="output-idtokenSignature" class="code-block">-</pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Step 4: Refresh -->
+        <section id="step-refresh" class="step-panel hidden" aria-labelledby="heading-refresh">
+            <div class="card">
+                <div class="card-header">
+                    <h2 id="heading-refresh">4. Refresh Token</h2>
+                    <p class="card-desc">Use the stored <code>refresh_token</code> to obtain a fresh access token and ID token.</p>
+                </div>
+                <button type="button" class="btn btn-primary" id="btn-refresh-tokens">Send Refresh Request</button>
+            </div>
+
+            <div class="two-col">
+                <div class="card">
+                    <div class="output-header">
+                        <h3>Refresh Request</h3>
+                        <button type="button" class="btn btn-sm btn-ghost copy-btn" data-copy="output-refreshRequest">Copy</button>
+                    </div>
+                    <pre id="output-refreshRequest" class="code-block">No request sent yet.</pre>
+                </div>
+
+                <div class="card">
+                    <div class="output-header">
+                        <h3>Refresh Response</h3>
+                        <button type="button" class="btn btn-sm btn-ghost copy-btn" data-copy="output-refreshResponse">Copy</button>
+                    </div>
+                    <pre id="output-refreshResponse" class="code-block">No response yet.</pre>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="output-header">
+                    <h3>Refreshed ID Token Payload</h3>
+                    <button type="button" class="btn btn-sm btn-ghost copy-btn" data-copy="output-idtokenRefreshed">Copy</button>
+                </div>
+                <pre id="output-idtokenRefreshed" class="code-block">-</pre>
+            </div>
+        </section>
+
+        <!-- Step 5: UserInfo -->
+        <section id="step-userinfo" class="step-panel hidden" aria-labelledby="heading-userinfo">
+            <div class="card">
+                <div class="card-header">
+                    <h2 id="heading-userinfo">5. UserInfo Endpoint</h2>
+                    <p class="card-desc">Call the <code>userinfo_endpoint</code> with the active Bearer access token.</p>
+                </div>
+                <button type="button" class="btn btn-primary" id="btn-userinfo">Send UserInfo Request</button>
+            </div>
+
+            <div class="two-col">
+                <div class="card">
+                    <div class="output-header">
+                        <h3>UserInfo Request</h3>
+                        <button type="button" class="btn btn-sm btn-ghost copy-btn" data-copy="output-userInfoRequest">Copy</button>
+                    </div>
+                    <pre id="output-userInfoRequest" class="code-block">No request sent yet.</pre>
+                </div>
+
+                <div class="card">
+                    <div class="output-header">
+                        <h3>UserInfo Response</h3>
+                        <button type="button" class="btn btn-sm btn-ghost copy-btn" data-copy="output-userInfoResponse">Copy</button>
+                    </div>
+                    <pre id="output-userInfoResponse" class="code-block">No response yet.</pre>
+                </div>
+            </div>
+        </section>
+    </main>
+</body>
+</html>
